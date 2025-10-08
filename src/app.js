@@ -1,12 +1,27 @@
 const express = require("express");
+const bcrypt = require("bcrypt");
+const validator = require("validator");
 const connectDb = require("./config/database");
 const User = require("./models/userSchema");
+const cookieParser = require("cookie-parser");
+const jwt = require("jsonwebtoken");
+const { userAuth } = require("../middlewares/auth");
 const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 
 app.post("/signUp", async (req, res) => {
-  let user = new User(req.body);
+  const { password, firstName, lastName, emailId } = req.body;
+
+  const hashedPaswword = await bcrypt.hash(password, 10);
+
+  let user = new User({
+    firstName,
+    lastName,
+    password: hashedPaswword,
+    emailId,
+  });
   try {
     await user.save();
     res.status(200).send("User added sucessfully");
@@ -15,26 +30,37 @@ app.post("/signUp", async (req, res) => {
   }
 });
 
-app.get("/getUser", async (req, res) => {
-  const userEmail = req.body.emailId;
+app.get("/signIn", async (req, res) => {
   try {
-    const user = await User.findOne({ emailId: userEmail });
+    const { emailId, password } = req.body;
+    if (!validator.isEmail(emailId)) {
+      throw new Error("Invalid Credentials");
+    }
+
+    const user = await User.findOne({ emailId: emailId });
     if (!user) {
-      res.status(404).send("User not found");
+      throw new Error("User Not Found");
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (isPasswordValid) {
+      const token = await jwt.sign({ _id: user._id }, "Saurab@18");
+      res.cookie("token", token);
+      res.send("Logged in successfully");
     } else {
-      res.status(200).json({ message: "User found successfully", user });
+      throw new Error("Password is invalid");
     }
   } catch (error) {
-    res.status(400).send("Something went wrong");
+    res.status(400).send("ERROR:" + error.message);
   }
 });
 
-app.get("/getAllUsers", async (req, res) => {
+app.get("/profile", userAuth, async (req, res) => {
   try {
-    const users = await User.find({});
-    res.status(200).send({ message: "Users found successfully", users });
+    const user = req.user;
+    res.send(user);
   } catch (error) {
-    res.status(400).send("Something went wrong");
+    res.status(400).send("ERROR", error.message);
   }
 });
 
