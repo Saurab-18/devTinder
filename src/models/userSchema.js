@@ -66,6 +66,19 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+userSchema.methods.getJWT = async function () {
+  const user = this;
+  const token = await jwt.sign({ _id: user._id }, "Saurab@18");
+  return token;
+};
+
+userSchema.methods.validatePassword = async function (passwordInput) {
+  const user = this;
+  const hashedPassword = user.password;
+  const isPasswordValid = await bcrypt.compare(passwordInput, hashedPassword);
+  return isPasswordValid;
+};
+
 const User = mongoose.model("User", userSchema);
 
 module.exports = User;

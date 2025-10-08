@@ -42,9 +42,9 @@ app.get("/signIn", async (req, res) => {
       throw new Error("User Not Found");
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.password);
+    const isPasswordValid = await user.isPasswordValid(password);
     if (isPasswordValid) {
-      const token = await jwt.sign({ _id: user._id }, "Saurab@18");
+      const token = await user.getJWT();
       res.cookie("token", token);
       res.send("Logged in successfully");
     } else {
