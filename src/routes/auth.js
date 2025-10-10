@@ -3,7 +3,6 @@ const authRouter = express.Router();
 const User = require("../models/userSchema");
 const bcrypt = require("bcrypt");
 const validator = require("validator");
-module.exports = authRouter;
 
 authRouter.post("/signUp", async (req, res) => {
   const { password, firstName, lastName, emailId } = req.body;
@@ -48,3 +47,14 @@ authRouter.get("/signIn", async (req, res) => {
     res.status(400).send("ERROR:" + error.message);
   }
 });
+
+authRouter.post("/logout", (req, res) => {
+  res
+    .cookie("tokken", null, {
+      expires: new Date(Date.now()),
+    })
+    .status(200)
+    .send("User logged out successfully");
+});
+
+module.exports = authRouter;
