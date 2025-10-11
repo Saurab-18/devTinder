@@ -49,4 +49,41 @@ requestRouter.post(
   }
 );
 
+requestRouter.post(
+  "/request/review/:status/:requestId",
+  userAuth,
+  async (req, res) => {
+    try {
+      const { status, requestId } = req.params;
+      const loggedInUser = req.user;
+      const allowedStatus = ["accepted", "rejected"];
+      if (!allowedStatus.includes(status)) {
+        throw new Error("Status is invalid");
+      }
+
+      const connection = await ConnectionRequest.findOne({
+        status: "interested",
+        toUserId: loggedInUser._id,
+        _id: requestId,
+      });
+
+      if (!connection) {
+        throw new Error("Connection request is Invalid");
+      }
+
+      connection.status = status;
+
+      const data = await connection.save();
+
+      res.json({
+        message: `Connection request ${status}`,
+        status: 200,
+        data,
+      });
+    } catch (error) {
+      res.status(400).send(error.message);
+    }
+  }
+);
+
 module.exports = requestRouter;
